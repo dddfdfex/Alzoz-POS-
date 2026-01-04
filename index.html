@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alzoz-POS | نظام الزوز لنقاط البيع</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react-router-dom": "https://esm.sh/react-router-dom@^7.11.0",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "recharts": "https://esm.sh/recharts@^3.6.0",
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-gray-100 text-gray-900 font-cairo overflow-hidden h-screen">
+
+    <!-- ================= Login Screen ================= -->
+    <div id="login-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gray-900 transition-opacity duration-300">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
+            <div class="bg-emerald-600 p-8 text-center text-white">
+                <h1 class="text-3xl font-black mb-2">Alzoz-POS</h1>
+                <p class="opacity-90 font-bold">نظام إدارة نقاط البيع الاحترافي</p>
+            </div>
+            
+            <div class="p-8">
+                <!-- Login Tabs -->
+                <div class="flex border-b border-gray-200 mb-6">
+                    <button id="tab-employee" class="flex-1 pb-3 text-sm font-bold text-emerald-600 border-b-2 border-emerald-600 transition-colors">
+                        تسجيل دخول الموظفين
+                    </button>
+                    <button id="tab-admin" class="flex-1 pb-3 text-sm font-bold text-gray-500 hover:text-gray-700 transition-colors">
+                        تسجيل دخول المدير
+                    </button>
+                </div>
+
+                <div id="login-error" class="hidden bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm text-center border border-red-200 font-bold"></div>
+
+                <!-- Employee Form -->
+                <form id="form-employee" class="space-y-4">
+                    <div class="text-center mb-4 text-gray-500 text-sm font-bold">أدخل الكود الخاص بك لبدء الوردية</div>
+                    <input type="password" id="login-code" placeholder="كود الموظف" class="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg text-gray-900 text-center text-lg tracking-widest focus:border-emerald-500 outline-none font-bold placeholder-gray-400">
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-lg font-black shadow-lg shadow-emerald-200 transition-transform active:scale-95">دخول</button>
+                </form>
+
+                <!-- Admin Form (Hidden by default) -->
+                <form id="form-admin" class="space-y-4 hidden">
+                    <input type="text" id="login-username" placeholder="اسم المستخدم" class="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg text-gray-900 font-bold focus:border-emerald-500 outline-none placeholder-gray-400">
+                    <input type="password" id="login-password" placeholder="كلمة المرور" class="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg text-gray-900 font-bold focus:border-emerald-500 outline-none placeholder-gray-400">
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-lg font-black shadow-lg shadow-emerald-200 transition-transform active:scale-95">دخول كمدير</button>
+                </form>
+                
+                <button id="toggle-keyboard" class="mt-6 text-gray-400 hover:text-emerald-600 w-full text-xs font-bold flex items-center justify-center gap-2">
+                    <i data-lucide="keyboard"></i> إظهار/إخفاء لوحة المفاتيح
+                </button>
+            </div>
+            <div class="bg-gray-50 p-3 text-center text-[10px] text-gray-400 font-bold">
+                Developed by Alzoz OS
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= Virtual Keyboard ================= -->
+    <div id="virtual-keyboard" class="fixed bottom-0 left-0 right-0 bg-white p-4 pt-6 pb-8 shadow-[0_-5px_20px_rgba(0,0,0,0.1)] z-[60] transform translate-y-full transition-transform duration-300 rounded-t-3xl border-t-4 border-emerald-600">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex justify-between items-center mb-4 px-2">
+                <button id="kb-lang" class="text-white bg-gray-700 px-4 py-2 rounded-lg hover:bg-gray-600 font-bold text-sm">English / العربية</button>
+                <button id="kb-close" class="text-gray-400 hover:text-gray-800 font-bold">إغلاق ✕</button>
+            </div>
+            <div id="kb-keys" class="flex flex-col gap-2 select-none">
+                <!-- Keys will be injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= Main App Layout (Hidden by default) ================= -->
+    <div id="app-layout" class="hidden flex h-screen bg-gray-100">
+        
+        <!-- Sidebar -->
+        <aside class="w-72 bg-white border-l border-gray-200 flex flex-col shadow-xl z-20">
+            <div class="p-8 border-b border-gray-100 flex flex-col items-center gap-3 bg-gradient-to-b from-white to-gray-50">
+                <div id="logo-container" class="h-16 w-16 bg-emerald-600 rounded-2xl flex items-center justify-center text-white font-black text-3xl shadow-lg shadow-emerald-200">
+                    A
+                </div>
+                <div class="text-center">
+                    <h1 class="text-2xl font-black text-gray-800 tracking-tight" id="store-name-display">Alzoz Market</h1>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">نظام نقاط البيع</p>
+                </div>
+            </div>
+            
+            <nav class="flex-1 p-4 space-y-2 overflow-y-auto custom-scrollbar">
+                <!-- POS Link (Visible to everyone) -->
+                <button onclick="navTo('pos')" id="nav-pos" class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-bold text-base text-gray-500 hover:bg-gray-100 hover:text-emerald-600">
+                    <i data-lucide="shopping-cart"></i> <span>نقطة البيع</span>
+                </button>
+
+                <!-- Admin Links -->
+                <div id="admin-links" class="space-y-2 hidden">
+                    <button onclick="navTo('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-bold text-base text-gray-500 hover:bg-gray-100 hover:text-emerald-600">
+                        <i data-lucide="layout-dashboard"></i> <span>لوحة التحكم</span>
+                    </button>
+                    <button onclick="navTo('products')" id="nav-products" class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-bold text-base text-gray-500 hover:bg-gray-100 hover:text-emerald-600">
+                        <i data-lucide="package"></i> <span>المنتجات والمخزون</span>
+                    </button>
+                    <button onclick="navTo('invoices')" id="nav-invoices" class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-bold text-base text-gray-500 hover:bg-gray-100 hover:text-emerald-600">
+                        <i data-lucide="file-text"></i> <span>سجل المبيعات</span>
+                    </button>
+                    <button onclick="navTo('customers')" id="nav-customers" class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-bold text-base text-gray-500 hover:bg-gray-100 hover:text-emerald-600">
+                        <i data-lucide="users"></i> <span>العملاء</span>
+                    </button>
+                    <div class="my-4 border-t border-gray-200"></div>
+                    <button onclick="navTo('settings')" id="nav-settings" class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-bold text-base text-gray-500 hover:bg-gray-100 hover:text-emerald-600">
+                        <i data-lucide="settings"></i> <span>الإعدادات</span>
+                    </button>
+                </div>
+            </nav>
+
+            <div class="p-5 border-t border-gray-100 bg-gray-50">
+                <div class="flex items-center gap-3 mb-4 px-2">
+                    <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-emerald-600 font-black border border-gray-200 shadow-sm" id="user-avatar">
+                        U
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-black text-gray-800 truncate" id="user-name-display">User</p>
+                        <p class="text-xs font-bold text-gray-500 truncate" id="user-role-display">Role</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="flex items-center gap-2 text-red-500 hover:text-red-700 font-bold text-sm w-full">
+                    <i data-lucide="log-out" size="18"></i> تسجيل الخروج
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-hidden bg-gray-100 relative">
+            
+            <!-- PAGE: POS -->
+            <div id="page-pos" class="page-section h-full p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Product List -->
+                <div class="lg:col-span-2 flex flex-col h-full bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-gray-100 bg-white z-10">
+                        <div class="relative">
+                            <i data-lucide="search" class="absolute right-4 top-4 text-gray-400"></i>
+                            <input type="text" id="pos-search" placeholder="ابحث باسم المنتج أو الكود..." class="w-full pr-12 pl-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl text-gray-900 font-bold focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 outline-none placeholder-gray-400 text-lg transition-all">
+                        </div>
+                    </div>
+                    <div id="pos-products-grid" class="flex-1 p-4 overflow-y-auto grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 content-start">
+                        <!-- Products injected here -->
+                    </div>
+                </div>
+
+                <!-- Cart -->
+                <div class="lg:col-span-1 h-full flex flex-col bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-emerald-600 to-emerald-500 p-5 text-white shadow-md flex justify-between items-center">
+                        <h2 class="text-xl font-bold flex items-center gap-2"><i data-lucide="shopping-cart"></i> السلة</h2>
+                        <span id="cart-count" class="bg-white/20 px-3 py-1 rounded-lg text-sm font-mono font-bold backdrop-blur-sm">0 Items</span>
+                    </div>
+                    
+                    <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-2 bg-gray-50">
+                        <!-- Cart Items injected here -->
+                    </div>
+
+                    <!-- Cart Summary -->
+                    <div class="bg-white p-5 border-t-2 border-gray-100 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-10">
+                         <!-- Discount -->
+                         <div class="mb-3 flex items-center gap-2">
+                            <label class="text-xs font-bold text-gray-500">خصم:</label>
+                            <div class="flex flex-1 gap-2">
+                                <select id="discount-type" class="bg-gray-100 border border-gray-300 text-gray-800 text-xs rounded font-bold px-1 outline-none">
+                                    <option value="FIXED">عملة</option>
+                                    <option value="PERCENTAGE">%</option>
+                                </select>
+                                <input type="number" id="discount-value" value="0" class="w-full px-2 py-1 bg-gray-100 border border-gray-300 rounded text-gray-800 text-sm font-bold outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1 mb-3 text-sm">
+                            <div class="flex justify-between text-gray-500 font-bold"><span>المجموع</span><span id="summary-subtotal">0.00</span></div>
+                            <div class="flex justify-between text-red-500 font-bold hidden" id="summary-discount-row"><span>الخصم</span><span id="summary-discount">0.00</span></div>
+                            <div class="flex justify-between text-gray-500 font-bold"><span>الضريبة (<span id="tax-rate-display">14</span>%)</span><span id="summary-tax">0.00</span></div>
+                        </div>
+
+                        <div class="flex justify-between items-center bg-emerald-50 p-3 rounded-xl border border-emerald-100 mb-3">
+                            <span class="text-lg font-bold text-gray-700">الإجمالي</span>
+                            <span class="text-2xl font-black text-emerald-600"><span id="summary-total">0.00</span> <span class="text-sm text-gray-500 store-currency">EGP</span></span>
+                        </div>
+
+                        <button onclick="openCheckoutModal()" id="btn-checkout" disabled class="w-full py-4 text-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white rounded-xl font-black shadow-lg shadow-emerald-200 transition-all">
+                            دفع وإصدار الفاتورة
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: Dashboard -->
+            <div id="page-dashboard" class="page-section hidden p-8 h-full overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-black text-gray-800">لوحة التحكم</h1>
+                    <div class="flex gap-2">
+                        <button onclick="printReport('sales')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-blue-200 font-bold flex items-center gap-2"><i data-lucide="file-text" size="16"></i> تقرير المبيعات</button>
+                        <button onclick="printReport('inventory')" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg shadow-orange-200 font-bold flex items-center gap-2"><i data-lucide="clipboard-list" size="16"></i> جرد المخزون</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-emerald-100 flex items-center gap-4">
+                        <div class="p-4 rounded-full bg-emerald-100 text-emerald-600"><i data-lucide="dollar-sign"></i></div>
+                        <div><p class="text-gray-500 text-sm font-bold">المبيعات</p><h3 class="text-2xl font-black text-gray-800" id="stat-sales">0.00</h3></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-blue-100 flex items-center gap-4">
+                        <div class="p-4 rounded-full bg-blue-100 text-blue-600"><i data-lucide="shopping-bag"></i></div>
+                        <div><p class="text-gray-500 text-sm font-bold">الفواتير</p><h3 class="text-2xl font-black text-gray-800" id="stat-invoices">0</h3></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-purple-100 flex items-center gap-4">
+                        <div class="p-4 rounded-full bg-purple-100 text-purple-600"><i data-lucide="users"></i></div>
+                        <div><p class="text-gray-500 text-sm font-bold">العملاء</p><h3 class="text-2xl font-black text-gray-800" id="stat-customers">0</h3></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-red-100 flex items-center gap-4">
+                        <div class="p-4 rounded-full bg-red-100 text-red-600"><i data-lucide="alert-triangle"></i></div>
+                        <div><p class="text-gray-500 text-sm font-bold">النواقص</p><h3 class="text-2xl font-black text-gray-800" id="stat-stock">0</h3></div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">أحدث 5 عمليات بيع</h3>
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-gray-50 text-gray-700">
+                            <tr><th class="p-3">رقم الفاتورة</th><th class="p-3">المبلغ</th><th class="p-3">التاريخ</th></tr>
+                        </thead>
+                        <tbody id="dashboard-recent-sales" class="divide-y divide-gray-100 text-gray-600"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PAGE: Products -->
+            <div id="page-products" class="page-section hidden p-8 h-full overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-2xl font-bold text-gray-800">إدارة المنتجات</h1>
+                    <div class="flex gap-2">
+                        <button onclick="printReport('inventory')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 px-4 py-2 rounded-lg font-bold flex items-center gap-2"><i data-lucide="printer"></i> طباعة</button>
+                        <button onclick="openProductModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-bold flex items-center gap-2">
+                            <i data-lucide="plus"></i> إضافة منتج
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                    <table class="w-full text-right text-gray-700">
+                        <thead class="bg-gray-50 text-gray-800">
+                            <tr>
+                                <th class="p-4">الكود</th>
+                                <th class="p-4">الاسم</th>
+                                <th class="p-4">سعر البيع</th>
+                                <th class="p-4">الكمية</th>
+                                <th class="p-4">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-table-body" class="divide-y divide-gray-100">
+                            <!-- JS Injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PAGE: Invoices -->
+            <div id="page-invoices" class="page-section hidden p-8 h-full overflow-y-auto">
+                 <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-2xl font-bold text-gray-800">سجل الفواتير</h1>
+                    <div class="relative">
+                        <i data-lucide="search" class="absolute right-3 top-3 text-gray-400 w-4 h-4"></i>
+                        <input type="text" id="invoice-search" placeholder="بحث برقم الفاتورة..." class="bg-white border border-gray-300 rounded-lg pr-9 pl-4 py-2 text-gray-800 font-bold text-sm focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                    <table class="w-full text-right text-gray-700 text-sm">
+                        <thead class="bg-gray-50 text-gray-800">
+                            <tr>
+                                <th class="p-4">رقم الفاتورة</th>
+                                <th class="p-4">العميل</th>
+                                <th class="p-4">التاريخ</th>
+                                <th class="p-4">الإجمالي</th>
+                                <th class="p-4">الحالة</th>
+                                <th class="p-4">عرض</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoices-table-body" class="divide-y divide-gray-100">
+                            <!-- JS Injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+             <!-- PAGE: Customers -->
+             <div id="page-customers" class="page-section hidden p-8 h-full overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-2xl font-bold text-gray-800 mb-1">العملاء</h1>
+                    <button onclick="printReport('customers')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 px-4 py-2 rounded-lg font-bold flex items-center gap-2"><i data-lucide="printer"></i> طباعة القائمة</button>
+                </div>
+                <div id="customers-grid" class="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3"></div>
+             </div>
+
+            <!-- PAGE: Settings -->
+            <div id="page-settings" class="page-section hidden p-8 h-full overflow-y-auto">
+                <h1 class="text-2xl font-bold text-gray-800 mb-6">الإعدادات</h1>
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm max-w-2xl">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 pb-2 border-b border-gray-100">بيانات المتجر</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-500 mb-1">اسم المتجر</label>
+                            <input type="text" id="setting-store-name" class="w-full bg-white border border-gray-300 rounded px-3 py-2 text-gray-800 font-bold outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-500 mb-1">الرقم الضريبي</label>
+                            <input type="text" id="setting-tax-number" class="w-full bg-white border border-gray-300 rounded px-3 py-2 text-gray-800 font-bold outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-500 mb-1">نسبة الضريبة %</label>
+                            <input type="number" id="setting-tax-percent" class="w-full bg-white border border-gray-300 rounded px-3 py-2 text-gray-800 font-bold outline-none focus:border-emerald-500">
+                        </div>
+                        <button onclick="saveSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-bold shadow-lg shadow-emerald-200">حفظ التغييرات</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+    
+    <!-- Modal Backdrop -->
+    <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-40 transition-opacity"></div>
+
+    <!-- Product Modal -->
+    <div id="modal-product" class="hidden fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-6 rounded-2xl shadow-2xl border border-gray-200 z-50 w-full max-w-lg">
+        <h3 class="text-xl font-black text-gray-800 mb-4">بيانات المنتج</h3>
+        <input type="hidden" id="prod-id">
+        <div class="space-y-3">
+            <input type="text" id="prod-code" placeholder="الكود" class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 text-gray-900 font-bold outline-none focus:border-emerald-500">
+            <input type="text" id="prod-name" placeholder="اسم المنتج" class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 text-gray-900 font-bold outline-none focus:border-emerald-500">
+            <div class="grid grid-cols-2 gap-3">
+                <input type="number" id="prod-price" placeholder="سعر البيع" class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 text-gray-900 font-bold outline-none focus:border-emerald-500">
+                <input type="number" id="prod-cost" placeholder="سعر الشراء" class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 text-gray-900 font-bold outline-none focus:border-emerald-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <input type="number" id="prod-qty" placeholder="الكمية" class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 text-gray-900 font-bold outline-none focus:border-emerald-500">
+                <input type="number" id="prod-alert" placeholder="حد التنبيه" value="5" class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 text-gray-900 font-bold outline-none focus:border-emerald-500">
+            </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="closeModal('modal-product')" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded font-bold hover:bg-gray-50">إلغاء</button>
+                <button onclick="saveProduct()" class="bg-emerald-600 text-white px-4 py-2 rounded font-bold hover:bg-emerald-700">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="modal-checkout" class="hidden fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-6 rounded-2xl shadow-2xl border border-emerald-100 z-50 w-full max-w-lg">
+        <h3 class="text-xl font-black text-gray-800 mb-4 text-center">إتمام عملية البيع</h3>
+        
+        <div class="bg-emerald-50 p-4 rounded-xl text-center border-2 border-emerald-100 mb-4">
+            <p class="text-sm text-emerald-600 font-bold uppercase tracking-wider mb-2">الإجمالي</p>
+            <p class="text-4xl font-black text-emerald-600" id="checkout-total-display">0.00</p>
+        </div>
+
+        <div class="mb-4">
+            <label class="text-sm font-bold text-gray-500 mb-2 block">المبلغ المدفوع</label>
+            <input type="number" id="checkout-paid" placeholder="أدخل المبلغ..." class="w-full text-3xl font-black text-center h-16 border-2 border-gray-300 bg-white text-gray-900 rounded-xl focus:border-emerald-500 outline-none">
+        </div>
+        
+        <div id="checkout-change-box" class="hidden p-4 rounded-xl text-center border-2 bg-blue-50 border-blue-200 text-blue-800 mb-4">
+             <p class="text-sm font-bold uppercase tracking-wider mb-1">الباقي للعميل</p>
+             <p class="text-3xl font-black" id="checkout-change">0.00</p>
+        </div>
+
+        <div class="space-y-3 mb-4 pt-4 border-t border-gray-100">
+            <input type="text" id="checkout-phone" placeholder="رقم هاتف العميل" class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-3 text-gray-900 font-bold text-lg focus:border-emerald-500 outline-none">
+            <input type="text" id="checkout-name" placeholder="اسم العميل" class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-3 text-gray-900 font-bold text-lg focus:border-emerald-500 outline-none">
+        </div>
+
+        <div class="flex justify-end gap-3 mt-4">
+            <button onclick="closeModal('modal-checkout')" class="flex-1 bg-white border border-gray-300 text-gray-700 px-4 py-3 rounded-xl font-bold hover:bg-gray-50">إلغاء</button>
+            <button onclick="processPayment()" id="btn-confirm-pay" class="flex-[2] bg-emerald-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-4 py-3 rounded-xl font-black shadow-lg shadow-emerald-200 hover:bg-emerald-700">تأكيد وطباعة</button>
+        </div>
+    </div>
+
+    <!-- Invoice View Modal -->
+    <div id="modal-invoice-view" class="hidden fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-0 rounded-2xl shadow-2xl border border-gray-200 z-50 w-full max-w-lg overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+            <h3 class="text-lg font-bold text-gray-800">تفاصيل الفاتورة</h3>
+            <button onclick="closeModal('modal-invoice-view')" class="text-gray-400 hover:text-red-500">✕</button>
+        </div>
+        <div class="p-6 max-h-[70vh] overflow-y-auto" id="invoice-view-content">
+            <!-- Details injected -->
+        </div>
+        <div class="p-4 bg-gray-50 flex justify-end gap-2 border-t border-gray-100">
+            <button id="btn-refund" class="bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 px-4 py-2 rounded font-bold hidden">استرجاع</button>
+            <button id="btn-reprint" class="bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded font-bold shadow-blue-200">طباعة</button>
+        </div>
+    </div>
+
+    <!-- ================= Print Area (Hidden on screen) ================= -->
+    <div id="print-area" class="print-only"></div>
+    <div id="report-print-area" class="print-only"></div>
+
+    <script src="index.js"></script>
+    <script>
+        // Initial Lucide Icons Render
+        lucide.createIcons();
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
